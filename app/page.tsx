@@ -1,16 +1,22 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { GALLERY, GALLERY_CATEGORIES, type GalleryCategory } from '@/lib/gallery'
 import { ROOMS } from '@/lib/rooms'
+import { RoomGallery } from '@/components/room-gallery'
 import {
   ArrowDown,
   ArrowRight,
-  Award,
+  Bath,
   BedDouble,
   Bike,
   Coffee,
+  Check,
+  ChevronLeft,
+  Clock,
+  ChevronRight,
   ExternalLink,
   House,
   Landmark,
@@ -20,9 +26,11 @@ import {
   ParkingCircle,
   Phone,
   Snowflake,
-  Star,
   TreePine,
+  Tv,
   Utensils,
+  Users,
+  Wifi,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -36,19 +44,16 @@ const amenities: Array<[LucideIcon, string]> = [
   [House, 'Multimedialna sala dla 40 osób'],
 ]
 
-const awards = [
-  { year: '2016', title: 'Guest Review Awards', description: 'Wyróżnienie przyznane przez serwis Booking.com za wysokie oceny i zaufanie naszych Gości.' },
-  { year: '2011', title: 'Polecany Nocleg', description: 'Prestiżowa nagroda dla obiektów, które wyróżniają się jakością pobytu i gościnnością.' },
-  { year: '—', title: 'Dyplom Uznania', description: 'Wyróżnienie portalu Narciarz.pl dla jednego z najlepiej ocenianych przez narciarzy obiektów turystycznych.' },
-]
+const HALL_PHOTOS = ['/images/sala/pensjonat4.jpg', '/images/sala/pensjonat5.jpg', '/images/sala/pensjonat6.jpg', '/images/sala/pensjonat7.jpg', '/images/sala/pensjonat28.jpg', '/images/sala/pensjonat29.jpg']
 
 export default function Page() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const [activeGallery, setActiveGallery] = useState<GalleryCategory>('Willa')
-  const [showAllGallery, setShowAllGallery] = useState(false)
+  const [galleryPaused, setGalleryPaused] = useState(false)
+  const [galleryProgress, setGalleryProgress] = useState(0)
+  const galleryRef = useRef<HTMLDivElement>(null)
   const filteredGallery = GALLERY.filter((item) => item.category === activeGallery)
-  const visibleGallery = !showAllGallery ? filteredGallery.slice(0, 5) : filteredGallery
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 24)
@@ -56,6 +61,35 @@ export default function Page() {
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
+
+  useEffect(() => {
+    const gallery = galleryRef.current
+    if (!gallery || galleryPaused || filteredGallery.length < 2) return
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReducedMotion) return
+
+    const interval = window.setInterval(() => {
+      const firstItem = gallery.firstElementChild
+      if (!(firstItem instanceof HTMLElement)) return
+
+      const styles = window.getComputedStyle(gallery)
+      const gap = Number.parseFloat(styles.columnGap) || 0
+      const step = firstItem.offsetWidth + gap
+      const atEnd = gallery.scrollLeft + gallery.clientWidth >= gallery.scrollWidth - step / 2
+      gallery.scrollTo({ left: atEnd ? 0 : gallery.scrollLeft + step, behavior: 'smooth' })
+    }, 3500)
+
+    return () => window.clearInterval(interval)
+  }, [activeGallery, filteredGallery.length, galleryPaused])
+
+  const moveGallery = (direction: -1 | 1) => {
+    const gallery = galleryRef.current
+    const firstItem = gallery?.firstElementChild
+    if (!(firstItem instanceof HTMLElement) || !gallery) return
+
+    const gap = Number.parseFloat(window.getComputedStyle(gallery).columnGap) || 0
+    gallery.scrollBy({ left: direction * (firstItem.offsetWidth + gap), behavior: 'smooth' })
+  }
 
   return (
     <main>
@@ -66,9 +100,10 @@ export default function Page() {
         <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Główna nawigacja">
           <a href="#willa" onClick={() => setMenuOpen(false)}>Willa</a>
           <a href="#pokoje" onClick={() => setMenuOpen(false)}>Pokoje</a>
+          <a href="#sala" onClick={() => setMenuOpen(false)}>Sala</a>
           <a href="#okolica" onClick={() => setMenuOpen(false)}>Okolica</a>
-          <Link href="/wyroznienia" onClick={() => setMenuOpen(false)}>Wyróżnienia</Link>
           <a href="#galeria" onClick={() => setMenuOpen(false)}>Galeria</a>
+          <a href="#opinie" onClick={() => setMenuOpen(false)}>Opinie</a>
           <a href="#kontakt" onClick={() => setMenuOpen(false)}>Kontakt</a>
         </nav>
         <a className="header-booking" href="#kontakt">Zarezerwuj pobyt <ArrowRight size={16} /></a>
@@ -77,19 +112,31 @@ export default function Page() {
         </button>
       </header>
 
+
+
+
+
+
       <section className="hero" id="start">
         <div className="hero-image" />
         <div className="hero-content page-width">
           <p className="eyebrow light">Rodzinny pensjonat w Korbielowie <span>•</span> od 1990 roku</p>
-          <h1>Willa<br /><em>pod Pilskiem</em></h1>
+          <h1 className="hero-logo"><Image src="/images/logo-bg.png" alt="Willa pod Pilskiem" width={619} height={383} priority sizes="(max-width: 800px) 300px, 440px" /></h1>
           <p className="hero-copy">Górski wypoczynek z historią, spokojem i domową atmosferą. Zatrzymaj się u podnóża Pilska.</p>
           <div className="hero-actions">
             <a className="button button-accent" href="#pokoje">Sprawdź pokoje <ArrowRight size={17} /></a>
-            <a className="button button-ghost" href="#kontakt">Skontaktuj się z nami</a>
+            <a className="button button-ghost" href="tel:+48602174343"><Phone size={16} /> 602 174 343</a>
           </div>
         </div>
         <a href="#willa" className="scroll-hint"><ArrowDown size={16} /> Poznaj Willę pod Pilskiem</a>
         <div className="hero-stamp"><span>30+</span><small>lat gościnności<br />u podnóża Pilska</small></div>
+      </section>
+
+      <section className="quick-info page-width" aria-label="Najważniejsze informacje">
+        <div><Clock size={20} /><span><small>Zameldowanie</small><strong>od 13:00</strong></span></div>
+        <div><Clock size={20} /><span><small>Wymeldowanie</small><strong>do 10:00</strong></span></div>
+        <div><ParkingCircle size={20} /><span><small>Parking</small><strong>bezpłatny, zamykany</strong></span></div>
+        <div><Wifi size={20} /><span><small>Wi-Fi</small><strong>bezpłatne</strong></span></div>
       </section>
 
       <section className="intro section page-width" id="willa">
@@ -102,41 +149,168 @@ export default function Page() {
         </div>
         <div className="intro-visual">
           <div className="image-card intro-main-image" role="img" aria-label="Willa w górach" />
-          <div className="image-card intro-small-image" role="img" aria-label="Widok na góry" />
+          <div className="image-card intro-small-image" role="img" aria-label="Zdjęcie Willi pod Pilskiem" />
           <div className="year-card"><span>od</span><strong>1990</strong><span>roku</span></div>
+        </div>
+      </section>
+
+      <section className="rooms section" id="pokoje">
+        <div className="page-width">
+          <div className="section-heading rooms-heading">
+            <div><p className="eyebrow">Zatrzymaj się na dłużej</p><h2>Pokoje, w których poczujesz<br /><em>się jak u siebie.</em></h2></div>
+            <a className="text-link" href="#kontakt">Zapytaj o dostępność <ArrowRight size={16} /></a>
+          </div>
+          <div className="rooms-grid">
+            {ROOMS.map((room) => (
+              <article className="room-card" key={room.slug}>
+                <Link className="room-image" href={`/pokoje/${room.slug}`} aria-label={`Zobacz ${room.title}`}>
+                  <Image src={room.images[0]} alt={`${room.title} w Willi pod Pilskiem`} fill sizes="(max-width: 800px) 100vw, 33vw" />
+                  <span className="room-photo-count">{room.images.length} {room.images.length < 5 ? 'zdjęcia' : 'zdjęć'}</span>
+                </Link>
+                <div className="room-info">
+                  <div className="room-location"><MapPin size={14} /><span>Korbielów</span></div>
+                  <h3>{room.cardTitle}</h3>
+                  <p className="room-summary">{room.summary}</p>
+                  <div className="room-meta">
+                    <span><Users size={16} /> {room.guests} os.</span>
+                    <span><BedDouble size={16} /> {room.bedsShort}</span>
+                    <span><Bath size={16} /> 1 łaz.</span>
+                  </div>
+                  <ul className="room-amenities" aria-label="Udogodnienia">
+                    <li><Wifi size={15} /> Wi-Fi</li>
+                    <li><Tv size={15} /> TV</li>
+                    <li><Utensils size={15} /> Kuchnia</li>
+                    <li><ParkingCircle size={15} /> Parking</li>
+                  </ul>
+                  <div className="room-actions">
+                    <Link className="room-card-link button button-dark" href={`/pokoje/${room.slug}`}>Zobacz pokój <ArrowRight size={16} /></Link>
+                    <a className="room-ask-link" href="#kontakt">Zapytaj o termin</a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="hall section page-width" id="sala">
+        <div className="hall-intro">
+          <p className="eyebrow">Na spotkania i uroczystości</p>
+          <h2>Sala integracyjno-<br /><em>szkoleniowa.</em></h2>
+          <p>Nowoczesna, multimedialna sala dla 40 osób, przygotowana z myślą o szkoleniach, spotkaniach firmowych i rodzinnych imprezach. Jasne wnętrze z drewnianymi belkami i przestronną jadalnią.</p>
+          <ul className="hall-points">
+            <li>do 40 osób</li>
+            <li>sprzęt multimedialny</li>
+            <li>szkolenia, konferencje i imprezy</li>
+          </ul>
+          <a className="text-link" href="#kontakt">Zapytaj o termin <ArrowRight size={16} /></a>
+        </div>
+        <div className="hall-gallery">
+          <RoomGallery photos={HALL_PHOTOS} title="Sala integracyjno-szkoleniowa" />
         </div>
       </section>
 
       <section className="story section" id="historia">
         <div className="page-width story-grid">
           <div className="story-heading"><p className="eyebrow">Nasza opowieść</p><h2>Dom budowany<br /><em>z sercem.</em></h2><div className="story-rule"><span>1983</span><i></i><span>2008</span><i></i><span>dziś</span></div><p className="story-intro">Każdy etap tej historii wyrastał z potrzeby stworzenia miejsca, do którego chce się wracać.</p></div>
-          <div className="story-text"><p>W latach 1983–1987 realizowaliśmy swoje marzenie budując rodzinny dom w Korbielowie. Tradycja „Willi pod Pilskiem” sięga 1990 roku, kiedy to z myślą o chętnie odwiedzających nas przyjaciołach i znajomych przygotowaliśmy 3 pokoje gościnne.</p><p>Chcieliśmy by goście dobrze się u nas czuli dlatego z czasem udostępniliśmy dla nich świetlicę z telewizorem wraz z pełni wyposażonym aneksem kuchennym co w tamtych czasach wyróżniało nasz dom od innych.</p><p>Z czasem przybywało nam przyjaciół i znajomych ... goście wracali z dziećmi, a później z wnukami i liczba oferowanych pokoi gościnnych była niewystarczająca. Stąd też zdecydowaliśmy się na modernizację domu.</p><p>W 2008 roku zakończyliśmy przebudowę obiektu. Podnieśliśmy standard pokoi gościnnych, zmieniając ich wygląd i wyposażenie. Biorąc pod uwagę różnorodność organizowanych u nas imprez do przygotowaliśmy nowoczesną salę integracyjno-szkoleniową.</p><p>Dzisiaj już tylko część pokoi jest wynajmowana. Korbielów także wygląda inaczej… ale jedno pozostało bez zmian — nasza otwartość i chęć by nasi goście czuli się tutaj jak u siebie.</p><p>Zapraszamy wszystkich na wypoczynek do Willi pod Pilskiem — latem na górskie wędrówki, zimą na narty, a przez cały rok na chwilę odpoczynku od codziennego pośpiechu. </p><p className="quote">„Dzisiaj Korbielów wygląda inaczej, ale nasza otwartość pozostała taka sama.”</p></div>
+          <div className="story-text"><p>W latach 1983–1987 realizowaliśmy swoje marzenie budując rodzinny dom w Korbielowie. Tradycja „Willi pod Pilskiem” sięga 1990 roku, kiedy to z myślą o chętnie odwiedzających nas przyjaciołach i znajomych przygotowaliśmy 3 pokoje gościnne.</p><p>W 2008 roku zakończyliśmy przebudowę obiektu. Podnieśliśmy standard pokoi gościnnych, zmieniając ich wygląd i wyposażenie. Biorąc pod uwagę różnorodność organizowanych u nas imprez do przygotowaliśmy nowoczesną salę integracyjno-szkoleniową.</p><p>Zapraszamy wszystkich na wypoczynek do Willi pod Pilskiem — latem na górskie wędrówki, zimą na narty, a przez cały rok na chwilę odpoczynku od codziennego pośpiechu. </p><p className="quote">„Dzisiaj Korbielów wygląda inaczej, ale nasza otwartość pozostała taka sama.”</p></div>
         </div>
       </section>
 
       <section className="offer section page-width">
         <div className="section-heading"><div><p className="eyebrow">Wszystko, czego potrzebujesz</p><h2>Wypoczywaj<br /><em>po swojemu.</em></h2></div><p className="section-note">Zadbaliśmy o to, aby w Willi pod Pilskiem czekało na Was wszystko, co sprawia, że górski wyjazd jest naprawdę udany.</p></div>
-        <div className="amenities-grid">{amenities.map(([Icon, text]) => <div className="amenity" key={text}><span className="amenity-icon"><Icon size={21} /></span><span>{text}</span></div>)}<div className="offer-details"><strong>Do dyspozycji gości</strong><div className="offer-list"><p>• pokoje 2,3 i 4-osobowe z łazienkami, TV i balkonem</p><p>• pokoje 2-osobowe zarówno z łóżkami pojedynczymi, jak i małżeńskimi</p><p>• kompletnie wyposażony aneks kuchenny: kuchenka elektryczna, kuchenka mikrofalowa, lodówka i naczynia</p><p>• multimedialna sala konferencyjna dla 40 osób</p><p>• zamykany bezpłatny parking</p><p>• narciarnia z suszarkami butów narciarskich</p><p>• zadaszona altana ogrodowa</p><p>• duży ogród: grill, ławki ogrodowe i leżaki</p><p>• plac zabaw dla dzieci</p><p>• miejsce na ognisko</p></div><strong className="offer-subheading">Dodatkowe informacje</strong><p>Cena noclegu zależy od długości pobytu oraz ilości osób w pokoju.</p><p>Doba noclegowa zaczyna się o godz. 13:00 a kończy o godz. 10:00.</p></div></div>
-      </section>
-
-      <section className="rooms section" id="pokoje">
-        <div className="page-width"><div className="section-heading rooms-heading"><div><p className="eyebrow">Zatrzymaj się na dłużej</p><h2>Pokoje z widokiem<br /><em>na dobry dzień.</em></h2></div><a className="text-link" href="#kontakt">Zapytaj o dostępność <ArrowRight size={16} /></a></div><div className="rooms-grid">{ROOMS.map((room) => <article className="room-card" key={room.slug}><div className="room-image" style={{ backgroundImage: `url(${room.images[0]})` }}></div><div className="room-info"><h3>{room.title}</h3><p>{room.guests} gości · {room.size} · {room.beds}</p><Link className="room-card-link" href={`/pokoje/${room.slug}`}>Zobacz pokój <ArrowRight size={15} /></Link></div></article>)}</div></div>
+        <div className="offer-cards">
+          {amenities.map(([Icon, text]) => (
+            <div className="offer-card" key={text}>
+              <span className="offer-card-icon"><Icon size={22} /></span>
+              <span>{text}</span>
+            </div>
+          ))}
+        </div>
+        <div className="offer-extra">
+          <div className="offer-extra-main">
+            <h3>Dodatkowo dla gości</h3>
+            <ul>
+              <li><Check size={16} /> kuchenka elektryczna, mikrofalowa, lodówka i naczynia w aneksie kuchennym</li>
+              <li><Check size={16} /> grill, ławki ogrodowe i leżaki</li>
+              <li><Check size={16} /> plac zabaw dla dzieci</li>
+            </ul>
+          </div>
+          <div className="offer-extra-note">
+            <h3>Dodatkowe informacje</h3>
+            <p>Cena noclegu zależy od długości pobytu oraz ilości osób w pokoju.</p>
+            <a href="#kontakt">Zapytaj o cenę <ArrowRight size={15} /></a>
+          </div>
+        </div>
       </section>
 
       <section className="location section page-width" id="okolica">
         <div className="location-image" role="img" aria-label="Zimowe widoki z Pilska"></div>
-        <div className="location-copy"><p className="eyebrow">Korbielów i okolica</p><h2>Góry zaczynają się<br /><em>tuż za progiem.</em></h2><p>Latem na górskie wędrówki, zimą na narty, a przez cały rok na chwilę odpoczynku od codziennego pośpiechu.</p><div className="location-list"><Link href="/okolica/pilsko"><Mountain size={20} /><strong>Pilsko</strong><span>1557 m n.p.m.</span><ArrowRight size={16} /></Link><Link href="/okolica/trasy-narciarskie"><Snowflake size={20} /><strong>Trasy narciarskie</strong><span>Ośrodek Pilsko</span><ArrowRight size={16} /></Link><Link href="/okolica/szlaki-turystyczne"><TreePine size={20} /><strong>Szlaki turystyczne</strong><span>Górskie ścieżki</span><ArrowRight size={16} /></Link><Link href="/okolica/sciezki-rowerowe"><Bike size={20} /><strong>Ścieżki rowerowe</strong><span>Trasy przez Korbielów</span><ArrowRight size={16} /></Link></div></div>
+        <div className="location-copy"><p className="eyebrow">Korbielów i okolica</p><h2>Góry zaczynają się<br /><em>tuż za progiem.</em></h2><p>Latem na górskie wędrówki, zimą na narty, a przez cały rok na chwilę odpoczynku od codziennego pośpiechu.</p><div className="location-list"><div><Mountain size={20} /><strong>Pilsko</strong><span>1557 m n.p.m.</span></div><div><Snowflake size={20} /><strong>Trasy narciarskie</strong><span>Ośrodek Pilsko</span></div><div><TreePine size={20} /><strong>Szlaki turystyczne</strong><span>Górskie ścieżki</span></div><div><Bike size={20} /><strong>Ścieżki rowerowe</strong><span>Trasy przez Korbielów</span></div></div></div>
       </section>
 
       <section className="gallery section page-width" id="galeria">
-        <div className="section-heading"><div><p className="eyebrow">Zobacz więcej</p><h2>Chwile, do których<br /><em>chce się wracać.</em></h2></div><div className="gallery-tabs">{GALLERY_CATEGORIES.map((tab) => <button className={activeGallery === tab ? 'active' : ''} key={tab} onClick={() => { setActiveGallery(tab); setShowAllGallery(false) }}>{tab}</button>)}</div></div><div className={`gallery-grid ${visibleGallery.length < 5 ? 'gallery-grid-compact' : ''} ${showAllGallery ? 'gallery-expanded' : ''}`}>{visibleGallery.map((item, i) => <div key={item.id} className={`gallery-item gallery-${(i % 5) + 1}`} role="img" aria-label={item.alt} style={{ backgroundImage: `url(${item.image})` }}><span>{item.category}</span></div>)}</div>{filteredGallery.length > 5 && <button className="gallery-more" onClick={() => setShowAllGallery(!showAllGallery)}>{showAllGallery ? 'Pokaż mniej' : `Zobacz wszystkie (${filteredGallery.length})`} <ArrowRight size={15} /></button>}
+        <div className="section-heading"><div><p className="eyebrow">Nasze miejsce</p><h2>Chwile, do których<br /><em>chce się wracać.</em></h2></div><div className="gallery-tabs" role="tablist" aria-label="Kategorie galerii">{GALLERY_CATEGORIES.map((tab) => <button type="button" role="tab" aria-selected={activeGallery === tab} className={activeGallery === tab ? 'active' : ''} key={tab} onClick={() => { setActiveGallery(tab); setGalleryProgress(0); if (galleryRef.current) galleryRef.current.scrollTo({ left: 0 }) }}>{tab}</button>)}</div></div>
+        <div className="gallery-carousel" onMouseEnter={() => setGalleryPaused(true)} onMouseLeave={() => setGalleryPaused(false)} onFocusCapture={() => setGalleryPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setGalleryPaused(false) }}>
+          <div className="gallery-track" ref={galleryRef} onScroll={(event) => { const element = event.currentTarget; setGalleryProgress(element.scrollWidth <= element.clientWidth ? 0 : element.scrollLeft / (element.scrollWidth - element.clientWidth)) }}>
+            {filteredGallery.map((item) => <div key={item.id} className="gallery-item" role="img" aria-label={item.alt} style={{ backgroundImage: `url(${item.image})` }} />)}
+          </div>
+          <div className="gallery-controls">
+            <button type="button" className="gallery-arrow" aria-label="Poprzednie zdjęcia" onClick={() => moveGallery(-1)}><ChevronLeft size={20} /></button>
+            <div className="gallery-progress" role="progressbar" aria-label="Postęp galerii" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(galleryProgress * 100)}><span style={{ transform: `scaleX(${Math.max(0.08, galleryProgress)})` }} /></div>
+            <button type="button" className="gallery-arrow" aria-label="Następne zdjęcia" onClick={() => moveGallery(1)}><ChevronRight size={20} /></button>
+          </div>
+        </div>
       </section>
 
-      <section className="home-awards section"><div className="page-width"><div className="section-heading home-awards-heading"><div><p className="eyebrow">Docenieni przez Gości</p><h2>Wyróżnienia,<br /><em>które cieszą.</em></h2></div><p className="section-note">Zaufanie naszych Gości jest dla nas najważniejszą nagrodą. Te wyróżnienia są piękną pamiątką wspólnej historii.</p></div><div className="awards-grid">{awards.map((award) => <article className="award-card" key={award.title}><div className="award-card-top"><span className="award-icon"><Award size={22} /></span><span className="award-year">{award.year}</span></div><h3>{award.title}</h3><p>{award.description}</p><div className="award-stars" aria-label="Wyróżnienie"><Star fill="currentColor" size={14} /><Star fill="currentColor" size={14} /><Star fill="currentColor" size={14} /><Star fill="currentColor" size={14} /><Star fill="currentColor" size={14} /></div></article>)}</div><a className="room-google-rating home-google-rating" href="http://goo.gl/maps/fShkhxGhAao" target="_blank" rel="noreferrer" aria-label="Zobacz opinie Google o Willi pod Pilskiem"><span className="google-rating-brand">Google</span><span className="google-rating-stars"><Star fill="currentColor" size={14} /><Star fill="currentColor" size={14} /><Star fill="currentColor" size={14} /><Star fill="currentColor" size={14} /><Star fill="currentColor" size={14} /></span><span className="google-rating-copy">Zobacz aktualne opinie naszych Gości</span><ExternalLink size={15} /></a><Link className="text-link home-awards-link" href="/wyroznienia">Czytaj więcej... <ArrowRight size={16} /></Link></div></section>
+      <section className="reviews section page-width" id="opinie">
+        <a className="reviews-widget" href="https://www.booking.com/Share-mTQu04T" target="_blank" rel="noreferrer">
+          <span className="reviews-logo"><img src="/Booking.com_Icon_2022.svg" alt="Booking.com" /></span>
+          <span className="reviews-copy">
+            <small>Opinie gości</small>
+            <strong>Zobacz, co piszą o nas goście</strong>
+            <span>Przeczytaj opinie osób, które już u nas wypoczywały, i sprawdź aktualną ocenę obiektu na Booking.com.</span>
+          </span>
+          <span className="reviews-cta">Zobacz opinie <ExternalLink size={15} /></span>
+        </a>
+      </section>
 
-      <section className="contact section page-width" id="kontakt"><div className="contact-intro"><p className="eyebrow">Zaplanuj swój pobyt</p><h2>Do zobaczenia<br /><em>w Korbielowie.</em></h2><p>Jeśli macie pytania dotyczące pobytu, pokoi lub dostępnych terminów — skontaktujcie się z nami. Chętnie podpowiemy i pomożemy wybrać najlepszy pokój. Najprościej zarezerwować pobyt telefonicznie. Porozmawiamy, odpowiemy na pytania i potwierdzimy termin.</p></div><div className="contact-details"><p className="contact-label">Dane kontaktowe:</p><strong>Krystyna Malinowska</strong><span><MapPin size={18} /> ul. Beskidzka 114, 34-335 Korbielów</span><a href="tel:+48338636552"><Phone size={18} /> 33 863 65 52</a><a href="tel:+48602174343"><Phone size={18} /> tel. kom. 602 174 343</a><a href="mailto:malinowscy.noclegi@wp.pl"><Coffee size={18} /> malinowscy.noclegi@wp.pl</a><p className="contact-label contact-label-bank">Dane do przelewów (mbank):</p><span className="bank-account"><Landmark size={18} /> 05 1140 2004 0000 3102 7555 5787</span><a className="contact-action" href="http://goo.gl/maps/fShkhxGhAao" target="_blank" rel="noreferrer"><MapPin size={18} /> Mapa Google <ExternalLink size={14} /></a><a className="button button-booking" href="https://www.booking.com/Share-mTQu04T" target="_blank" rel="noreferrer">Zarezerwuj pobyt poprzez Booking.com <ExternalLink size={15} /></a></div><div className="contact-map"><iframe title="Willa pod Pilskiem na mapie Google" src="https://www.google.com/maps?q=Willa+pod+Pilskiem,+Beskidzka+114,+34-335+Korbiel%C3%B3w&output=embed" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div></section>
+      <section className="contact section page-width" id="kontakt">
+        <div className="contact-intro">
+          <p className="eyebrow">Zaplanuj swój pobyt</p>
+          <h2>Do zobaczenia<br /><em>w Korbielowie.</em></h2>
+          <p>Jeśli macie pytania dotyczące pobytu, pokoi lub dostępnych terminów — skontaktujcie się z nami. Chętnie podpowiemy i pomożemy wybrać najlepszy pokój. Najprościej zarezerwować pobyt telefonicznie. Porozmawiamy, odpowiemy na pytania i potwierdzimy termin.</p>
+        </div>
+        <div className="contact-details">
+          <div className="contact-info-group">
+            <p className="contact-label">Dane kontaktowe</p>
+            <strong>Krystyna i Czesław Malinowscy</strong>
+            <div className="contact-links">
+              <span><MapPin size={18} /> ul. Beskidzka 114, 34-335 Korbielów</span>
+              <a href="tel:+48338636552"><Phone size={18} /> 33 863 65 52</a>
+              <a href="tel:+48602174343"><Phone size={18} /> tel. kom. 602 174 343</a>
+              <a href="mailto:malinowscy.noclegi@wp.pl"><Coffee size={18} /> malinowscy.noclegi@wp.pl</a>
+            </div>
+          </div>
+          <div className="contact-bank">
+            <p className="contact-label">Dane do przelewów</p>
+            <strong>PKO BP</strong>
+            <span className="bank-account"><Landmark size={18} /> 05 1140 2004 0000 3102 7555 5787</span>
+          </div>
+          <div className="contact-actions">
+            <a className="contact-action" href="http://goo.gl/maps/fShkhxGhAao" target="_blank" rel="noreferrer"><MapPin size={18} /> Mapa Google <ExternalLink size={14} /></a>
+            <a className="button button-booking" href="https://www.booking.com/Share-mTQu04T" target="_blank" rel="noreferrer">Zarezerwuj pobyt poprzez Booking.com <ExternalLink size={15} /></a>
+          </div>
+        </div>
+        <div className="contact-map"><iframe title="Willa pod Pilskiem na mapie Google" src="https://www.google.com/maps?q=Willa+pod+Pilskiem,+Beskidzka+114,+34-335+Korbiel%C3%B3w&output=embed" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>
+      </section>
 
-      <footer className="footer home-footer"><div className="page-width home-footer-inner"><div className="home-footer-brand"><a href="#start" className="brand"><img className="brand-logo" src="/images/logo-bg.png" alt="Willa pod Pilskiem" /></a><p>Rodzinny pensjonat w Korbielowie od 1990 roku.</p></div><nav className="footer-nav" aria-label="Linki w stopce"><a href="#willa">Willa</a><a href="#pokoje">Pokoje</a><a href="#okolica">Okolica</a><a href="#galeria">Galeria</a><a href="#kontakt">Kontakt</a></nav><div className="footer-contact"><span>Zapraszamy do Korbielowa</span><a href="tel:+48602174343">602 174 343</a><a className="footer-booking" href="#kontakt">Zarezerwuj pobyt <ArrowRight size={15} /></a></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Willa pod Pilskiem</span><span>ul. Beskidzka 114 · Korbielów</span></div></div></footer>
+      <div className="rd-mobile-bar home-mobile-bar">
+        <a href="https://www.booking.com/Share-mTQu04T" className="button button-dark" target="_blank" rel="noreferrer">Booking.com</a>
+        <a href="tel:+48602174343" className="button button-accent"><Phone size={15} /> Zadzwoń</a>
+      </div>
+
+      <footer className="footer home-footer"><div className="page-width home-footer-inner"><div className="home-footer-brand"><a href="#start" className="brand"><img className="brand-logo" src="/images/logo-bg.png" alt="Willa pod Pilskiem" /></a><p>Rodzinny pensjonat w Korbielowie od 1990 roku.</p></div><nav className="footer-nav" aria-label="Linki w stopce"><a href="#willa">Willa</a><a href="#pokoje">Pokoje</a><a href="#sala">Sala</a><a href="#okolica">Okolica</a><a href="#galeria">Galeria</a><a href="#opinie">Opinie</a><a href="#kontakt">Kontakt</a></nav><div className="footer-contact"><span>Zapraszamy do Korbielowa</span><a href="tel:+48602174343">602 174 343</a><a className="footer-booking" href="#kontakt">Zarezerwuj pobyt <ArrowRight size={15} /></a></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Willa pod Pilskiem</span><span>ul. Beskidzka 114 · Korbielów</span></div></div></footer>
     </main>
   )
 }
